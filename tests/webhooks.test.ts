@@ -90,3 +90,24 @@ describe('verifyWebhookSignature', () => {
     expect(() => verifyWebhookSignature(bad, sig, nowEpoch(), SECRET)).toThrow('Invalid JSON');
   });
 });
+
+describe('verifyWebhookSignature: PaynexusSystem formats', () => {
+  const body = JSON.stringify({ event: 'payment.completed', timestamp: 'x', data: { country: 'UG', provider: 'mtn' } });
+
+  it('accepts a signature prefixed with sha256= (older servers)', () => {
+    const ts = nowEpoch();
+    expect(verifyWebhookSignature(body, 'sha256=' + sign(body), ts, SECRET).data.provider).toBe('mtn');
+  });
+
+  it('verifies X-PayNexus-Signature-V2 bound to the timestamp', () => {
+    const ts = nowEpoch();
+    const v2 = `t=${ts},v1=${createHmac('sha256', SECRET).update(`${ts}.${body}`).digest('hex')}`;
+    expect(verifyWebhookSignature(body, 'ignored', ts, SECRET, { signatureV2: v2 }).data.country).toBe('UG');
+  });
+
+  it('rejects a V2 signature replayed with another timestamp', () => {
+    const old = String(Number(nowEpoch()) - 10);
+    const v2 = `t=${old},v1=${createHmac('sha256', SECRET).update(`${old}.${body}`).digest('hex')}`;
+    expect(() => verifyWebhookSignature(body, sign(body), nowEpoch(), SECRET, { signatureV2: v2 })).toThrow(WebhookVerificationError);
+  });
+});

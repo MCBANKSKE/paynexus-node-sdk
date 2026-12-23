@@ -37,7 +37,9 @@ export function webhookMiddleware(opts: WebhookMiddlewareOptions) {
       const signature = getHeader(req, 'x-paynexus-signature');
       const timestamp = getHeader(req, 'x-paynexus-timestamp');
 
-      const payload = verifyWebhookSignature(rawBody, signature, timestamp, opts.secret, opts);
+      const signatureV2 = getHeader(req, 'x-paynexus-signature-v2') || undefined;
+
+      const payload = verifyWebhookSignature(rawBody, signature, timestamp, opts.secret, { ...opts, signatureV2 });
 
       // Attach to request for downstream handlers
       (req as Req & { webhookPayload: WebhookPayload }).webhookPayload = payload;

@@ -1,6 +1,6 @@
 {
   "name": "paynexus",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Official PayNexus Node.js SDK — Accept M-Pesa payments, manage webhooks, and query merchants via the PayNexus API",
   "keywords": [
     "paynexus",

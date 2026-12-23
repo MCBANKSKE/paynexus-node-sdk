@@ -32,28 +32,53 @@ export interface Pagination {
 
 // ── Payments ──────────────────────────────────────────────────────────
 
+/** Countries PayNexus takes payments in. */
+export type Country = 'KE' | 'UG' | 'TZ';
+
+/** Mobile-money providers: M-Pesa (Kenya), Airtel (KE/UG/TZ), MTN (Uganda), Vodacom M-Pesa (Tanzania). */
+export type Provider = 'mpesa' | 'airtel' | 'mtn' | 'vodacom';
+
+/** How money reaches the merchant. */
+export type RoutingMode = 'direct' | 'merchant_keys' | 'invoice_payee' | 'collect_payout';
+
 export interface InitiatePaymentParams {
-  /** ID of the merchant payment account to charge through. */
-  payment_account_id: number;
-  /** Amount in KES (1–150 000). */
+  /** Amount in the country's currency (KES, UGX or TZS). */
   amount: number;
-  /** Customer phone number (Safaricom M-Pesa). */
+  /** Customer mobile number, e.g. 0712345678, 0772123456 or +255754123456. */
   phone: string;
-  /** Optional description shown on the STK prompt. */
+  /**
+   * ID of the merchant payment account to charge through. When omitted,
+   * PayNexus uses your first active account for `country` (and `provider`).
+   */
+  payment_account_id?: number;
+  /** Country of the payment. Defaults to KE. */
+  country?: Country;
+  /** Provider to use in that country. Defaults to the country's first provider you have an account for. */
+  provider?: Provider;
+  /** Optional description shown to the customer. */
   description?: string;
+  /** Your own reference (invoice or order number), up to 20 characters. */
+  account_reference?: string;
+  /** Free-form data stored with the payment. */
+  metadata?: Record<string, unknown>;
 }
 
 export interface PaymentData {
   payment_id: number;
   reference: string;
-  checkout_request_id: string;
-  merchant_request_id: string;
-  amount: number;
+  country: Country;
+  provider: Provider;
+  routing_mode: RoutingMode;
+  /** Provider request id (M-Pesa CheckoutRequestID, MTN reference id, ...). */
+  checkout_request_id: string | null;
+  merchant_request_id: string | null;
+  amount: number | string;
   currency: string;
   phone: string;
   status: PaymentStatus;
-  response_code: string;
-  response_description: string;
+  /** MTN invoice number the customer pays against (invoice routing only). */
+  invoice_id: string | null;
+  /** Text to show the customer, e.g. "Approve the MTN MoMo prompt on your phone". */
   customer_message: string | null;
 }
 
@@ -65,6 +90,10 @@ export interface Payment {
   currency: string;
   phone: string;
   payment_method: string;
+  country?: Country;
+  provider?: Provider;
+  routing_mode?: RoutingMode | null;
+  invoice_id?: string | null;
   provider_request_id: string | null;
   provider_reference: string | null;
   provider_transaction_id: string | null;
@@ -85,7 +114,18 @@ export interface PaymentAccountSummary {
   type: string;
 }
 
-export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'cancelled' | 'expired';
+/** `flagged`: the provider reported a different amount than requested; held for review. */
+export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'flagged' | 'cancelled' | 'expired';
+
+export interface CountryInfo {
+  code: Country;
+  name: string;
+  currency: string;
+  dial_code: string;
+  min_amount: number | null;
+  max_amount: number | null;
+  providers: { code: Provider; name: string; routing_modes: RoutingMode[] }[];
+}
 
 export interface StatusByCheckoutIdParams {
   checkout_request_id: string;
@@ -105,7 +145,10 @@ export interface ListPaymentsParams {
 export type WebhookEvent =
   | 'payment.completed'
   | 'payment.failed'
+  | 'payment.flagged'
   | 'payment.initiated'
+  | 'payout.completed'
+  | 'payout.failed'
   | 'invoice.created'
   | 'invoice.paid'
   | 'invoice.overdue'
