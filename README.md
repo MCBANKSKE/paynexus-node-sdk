@@ -15,6 +15,25 @@ Accept M-Pesa STK Push payments, manage webhooks, and query merchant data from y
 
 ---
 
+
+## Kenya, Uganda and Tanzania (v2.1)
+
+```ts
+// Uganda, MTN MoMo
+const { data } = await paynexus.payments.initiate({ country: 'UG', provider: 'mtn', amount: 20000, phone: '0772123456' });
+console.log(data.customer_message); // e.g. "Approve the MTN MoMo prompt on your phone with your PIN."
+
+// Tanzania, Vodacom M-Pesa
+await paynexus.payments.initiate({ country: 'TZ', amount: 2500, phone: '0754123456' });
+
+// Supported countries and providers
+const countries = await paynexus.payments.countries();
+```
+
+Calls without `country` keep working and use M-Pesa Kenya. Webhook verification
+also accepts the timestamp-bound `X-PayNexus-Signature-V2` header; the Express
+middleware uses it automatically when present.
+
 ## ✨ Features
 
 - 🚀 **Simple & Intuitive** - Clean, developer-friendly API design

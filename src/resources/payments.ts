@@ -1,6 +1,7 @@
 import type { HttpClient } from '../http.js';
 import type {
   ApiResponse,
+  CountryInfo,
   InitiatePaymentParams,
   ListPaymentsParams,
   Payment,
@@ -13,9 +14,12 @@ export class PaymentsResource {
   constructor(private readonly http: HttpClient) {}
 
   /**
-   * Initiate an M-Pesa STK Push payment.
+   * Start a mobile-money payment in Kenya, Uganda or Tanzania.
    *
-   * The customer will receive a prompt on their phone to enter their M-Pesa PIN.
+   * Pass `country` (and optionally `provider`) or a `payment_account_id`.
+   * Without either, PayNexus charges through M-Pesa Kenya as before.
+   * Show `customer_message` to the customer: for MTN invoice routing it
+   * contains the invoice number to pay.
    */
   async initiate(params: InitiatePaymentParams, options?: RequestOptions): Promise<ApiResponse<PaymentData>> {
     return this.http.post<PaymentData>('/payments/initiate', params as unknown as Record<string, unknown>, options);
@@ -40,6 +44,13 @@ export class PaymentsResource {
    */
   async getByCheckoutId(params: StatusByCheckoutIdParams, options?: RequestOptions): Promise<ApiResponse<Payment>> {
     return this.http.post<Payment>('/payments/status-by-checkout-id', params as unknown as Record<string, unknown>, options);
+  }
+
+  /**
+   * Countries and providers PayNexus supports (public endpoint).
+   */
+  async countries(options?: RequestOptions): Promise<ApiResponse<CountryInfo[]>> {
+    return this.http.get<CountryInfo[]>('/countries', undefined, options);
   }
 
   /**
